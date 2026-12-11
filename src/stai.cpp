@@ -27,9 +27,27 @@ int resolve_module_uid(SceUID pid, SceUID module_puid) {
 
 extern "C" void stai_stubs_init();
 
+extern "C" {
+extern void (*__preinit_array_start[])(void) __attribute__((weak));
+extern void (*__preinit_array_end[])(void) __attribute__((weak));
+extern void (*__init_array_start[])(void) __attribute__((weak));
+extern void (*__init_array_end[])(void) __attribute__((weak));
+}
+
+static void run_init_array() {
+    for(void (**fn)(void) = __preinit_array_start; fn < __preinit_array_end; ++fn) {
+        (*fn)();
+    }
+    for(void (**fn)(void) = __init_array_start; fn < __init_array_end; ++fn) {
+        (*fn)();
+    }
+}
+
 extern "C" STAI_EXPORTED int module_start(SceSize argc, const void* argv) {
     (void)argc;
     (void)argv;
+
+    run_init_array();
 
     log::info(GIT_COMMIT " starting");
 #ifdef STAI_VERSION
